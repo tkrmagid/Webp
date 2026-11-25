@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11월 25일 저녁 신청 받기</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --ink: #1f1d1a;
+      --muted: #6f6a62;
+      --line: #e3ddd3;
+      --accent: #c2410c;
+      --accent-ink: #ffffff;
+      --error: #b91c1c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #171512;
+        --card: #221f1b;
+        --ink: #efebe4;
+        --muted: #a39d93;
+        --line: #38332c;
+        --accent: #f97316;
+        --accent-ink: #1a1208;
+        --error: #f87171;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 28px 24px;
+    }
+    .date {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+    h1 {
+      font-size: 24px;
+      margin: 4px 0 6px;
+    }
+    .desc {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 22px;
+    }
+    form {
+      display: grid;
+      gap: 16px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    label .opt {
+      font-weight: 400;
+      color: var(--muted);
+    }
+    input, textarea {
+      font: inherit;
+      font-size: 15px;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 12px;
+      width: 100%;
+    }
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+    input:focus, textarea:focus, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    button {
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .error {
+      color: var(--error);
+      font-size: 14px;
+      min-height: 20px;
+      margin: 0;
+    }
+    .done {
+      text-align: center;
+      padding: 28px 0 12px;
+    }
+    .done .check {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 28px;
+      line-height: 56px;
+      margin: 0 auto 16px;
+    }
+    .done p {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <div id="formView">
+      <div class="date">11월 25일</div>
+      <h1>저녁 신청 받기</h1>
+      <p class="desc">이름과 먹고 싶은 음식을 적어 주세요.</p>
+
+      <form id="dinnerForm" novalidate>
+        <label>이름
+          <input id="name" name="name" maxlength="30" autocomplete="name" required>
+        </label>
+        <label>음식
+          <input id="food" name="food" maxlength="50" placeholder="예) 김치찌개" required>
+        </label>
+        <label><span>하고 싶은 말 <span class="opt">(선택)</span></span>
+          <textarea id="message" name="message" maxlength="300"></textarea>
+        </label>
+        <p class="error" id="error" role="alert"></p>
+        <button type="submit" id="submitBtn">확인</button>
+      </form>
+    </div>
+
+    <div id="doneView" class="done" hidden>
+      <div class="check" aria-hidden="true">✓</div>
+      <p>답장 감사합니다.</p>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("dinnerForm");
+    const errorBox = document.getElementById("error");
+    const submitBtn = document.getElementById("submitBtn");
+
+    // 다시 입력하기 시작하면 오류 문구를 지운다
+    form.addEventListener("input", function () {
+      errorBox.textContent = "";
+    });
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const data = {
+        name: document.getElementById("name").value.trim(),
+        food: document.getElementById("food").value.trim(),
+        message: document.getElementById("message").value.trim()
+      };
+
+      if (!data.name || !data.food) {
+        errorBox.textContent = "이름과 음식을 입력해 주세요.";
+        (data.name ? document.getElementById("food") : document.getElementById("name")).focus();
+        return;
+      }
+
+      errorBox.textContent = "";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "보내는 중…";
+
+      google.script.run
+        .withSuccessHandler(function (text) {
+          // 저장되면 입력 화면을 닫고 감사 메시지만 보여 준다
+          document.getElementById("formView").hidden = true;
+          const done = document.getElementById("doneView");
+          done.querySelector("p").textContent = text || "답장 감사합니다.";
+          done.hidden = false;
+        })
+        .withFailureHandler(function (err) {
+          errorBox.textContent = (err && err.message) ? err.message : "저장하지 못했습니다. 다시 시도해 주세요.";
+          submitBtn.disabled = false;
+          submitBtn.textContent = "확인";
+        })
+        .submitForm(data);
+    });
+  </script>
+</body>
+
+</html>
